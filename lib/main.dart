@@ -6,12 +6,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:formz/formz.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:sms_sender/local_storage/storage.dart';
+import 'package:sms_sender/local_storage/store_keys.dart';
 import 'package:sms_sender/number_widget.dart';
 import 'package:sms_sender/sms_default_helper.dart';
 import 'package:sms_sender/sms_manager_bloc/sms_manager_bloc.dart';
 import 'package:sms_sender/sms_model.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await StorageRepository.getInstance();
   runApp(MaterialApp(title: 'SMS Sender', theme: ThemeData(primarySwatch: Colors.blue), home: const SmsSenderPage()));
 }
 
@@ -31,14 +35,14 @@ class _SmsSenderPageState extends State<SmsSenderPage> {
   void initState() {
     super.initState();
     smsManagerBloc = SmsManagerBloc()..add(HeartbeatTimerInitializedEvent());
-    baseUrlController =
-        TextEditingController()..addListener(() {
-          smsManagerBloc.add(BaseUrlChangedEvent(baseUrl: baseUrlController.text));
-        });
-    tokenController =
-        TextEditingController()..addListener(() {
-          smsManagerBloc.add(TokenChangedEvent(token: tokenController.text));
-        });
+    baseUrlController = TextEditingController(text: StorageRepository.getString(StoreKeys.baseUrl))..addListener(() {
+      smsManagerBloc.add(BaseUrlChangedEvent(baseUrl: baseUrlController.text));
+    });
+    tokenController = TextEditingController(text: StorageRepository.getString(StoreKeys.token))..addListener(() {
+      smsManagerBloc.add(TokenChangedEvent(token: tokenController.text));
+    });
+    smsManagerBloc.add(BaseUrlChangedEvent(baseUrl: baseUrlController.text));
+    smsManagerBloc.add(TokenChangedEvent(token: tokenController.text));
   }
 
   @override
@@ -63,6 +67,9 @@ class _SmsSenderPageState extends State<SmsSenderPage> {
                       controller: baseUrlController,
                       decoration: const InputDecoration(labelText: "Base URL"),
                       readOnly: state.isAutomaticGetAllowed,
+                      onChanged: (value) {
+                        StorageRepository.putString(StoreKeys.baseUrl, value);
+                      },
                     );
                   },
                 ),
@@ -73,6 +80,9 @@ class _SmsSenderPageState extends State<SmsSenderPage> {
                       controller: tokenController,
                       decoration: const InputDecoration(labelText: "Bearer Token"),
                       readOnly: state.isAutomaticGetAllowed,
+                      onChanged: (value) {
+                        StorageRepository.putString(StoreKeys.token, value);
+                      },
                     );
                   },
                 ),
@@ -108,7 +118,6 @@ class _SmsSenderPageState extends State<SmsSenderPage> {
                             Text("Fetching messages every 3 seconds"),
                             ElevatedButton(
                               onPressed: () async {
-                                print("Stopping fetching");
                                 smsManagerBloc.add(GettingStoppedEvent());
                               },
                               child: const Text("Stop fetching"),

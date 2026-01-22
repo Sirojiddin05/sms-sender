@@ -141,13 +141,11 @@ class SmsManagerBloc extends Bloc<SmsManagerEvent, SmsManagerState> {
 
   void _messagesStatusesSent(MessagesStatusesSentEvent event, Emitter<SmsManagerState> emit) async {
     emit(state.copyWith(messagesStatusesSentStatus: FormzSubmissionStatus.inProgress));
-
     try {
       final messages = List.generate(state.messages.length, (index) {
         final message = state.messages[index];
         return {'id': message.id, 'status': message.status.name};
       });
-
       final response = await dio.putUri(
         Uri.parse("${state.baseUrl}/api/v1/messages/update-status/"),
         options: Options(headers: {'Authorization': 'Token ${state.token}', 'Accept': 'application/json'}),
@@ -159,10 +157,12 @@ class SmsManagerBloc extends Bloc<SmsManagerEvent, SmsManagerState> {
         if (!state.isAutomaticGetAllowed) return;
         add(GettingStartedEvent());
       } else {
-        emit(state.copyWith(messagesStatusesSentStatus: FormzSubmissionStatus.failure, getMessagesError: '${response.statusCode} ${response.data}'));
+        await Future.delayed(const Duration(seconds: 3));
+        add(MessagesStatusesSentEvent());
       }
     } catch (e) {
-      emit(state.copyWith(messagesStatusesSentStatus: FormzSubmissionStatus.failure, getMessagesError: e.toString()));
+      await Future.delayed(const Duration(seconds: 3));
+      add(MessagesStatusesSentEvent());
     }
   }
 
