@@ -92,9 +92,7 @@ class SmsManagerBloc extends Bloc<SmsManagerEvent, SmsManagerState> {
         final messages = jsonList.map((e) => SmsEntry.fromJson(e as Map<String, dynamic>)).toList();
         emit(state.copyWith(messages: messages, getMessagesStatus: FormzSubmissionStatus.success));
         if (messages.isEmpty) {
-          if (!state.isAutomaticGetAllowed) {
-            return;
-          }
+          if (!state.isAutomaticGetAllowed) return;
           await Future.delayed(const Duration(seconds: 3));
           add(MessagesGetEvent());
         } else {
@@ -104,20 +102,15 @@ class SmsManagerBloc extends Bloc<SmsManagerEvent, SmsManagerState> {
           add(AllMessagesSentEvent());
         }
       } else {
-        emit(
-          state.copyWith(
-            getMessagesStatus: FormzSubmissionStatus.failure,
-            getMessagesError: '${response.statusCode} ${response.data}',
-          ),
-        );
+        emit(state.copyWith(getMessagesStatus: FormzSubmissionStatus.failure, getMessagesError: '${response.statusCode} ${response.data}'));
         if (!state.isAutomaticGetAllowed) return;
-        await Future.delayed(const Duration(seconds: 5));
+        await Future.delayed(const Duration(seconds: 3));
         add(MessagesGetEvent());
       }
     } catch (e) {
       emit(state.copyWith(getMessagesStatus: FormzSubmissionStatus.failure, getMessagesError: e.toString()));
       if (!state.isAutomaticGetAllowed) return;
-      await Future.delayed(const Duration(seconds: 5));
+      await Future.delayed(const Duration(seconds: 3));
       add(MessagesGetEvent());
     } finally {
       _isGetting = false;
@@ -160,9 +153,10 @@ class SmsManagerBloc extends Bloc<SmsManagerEvent, SmsManagerState> {
         options: Options(headers: {'Authorization': 'Token ${state.token}', 'Accept': 'application/json'}),
         data: messages,
       );
-      final code = response.statusCode??0;
+      final code = response.statusCode ?? 0;
       if (code >= 200 && code < 300) {
         emit(state.copyWith(messages: [], messagesStatusesSentStatus: FormzSubmissionStatus.success));
+        if (!state.isAutomaticGetAllowed) return;
         add(GettingStartedEvent());
       } else {
         emit(state.copyWith(messagesStatusesSentStatus: FormzSubmissionStatus.failure, getMessagesError: '${response.statusCode} ${response.data}'));
@@ -182,6 +176,7 @@ class SmsManagerBloc extends Bloc<SmsManagerEvent, SmsManagerState> {
 
   void _messagesGettingStopped(GettingStoppedEvent event, Emitter<SmsManagerState> emit) {
     emit(state.copyWith(isAutomaticGetAllowed: false));
+    print("_messagesGettingStopped: ${state.isAutomaticGetAllowed}");
   }
 
   void _messagesGettingStarted(GettingStartedEvent event, Emitter<SmsManagerState> emit) {

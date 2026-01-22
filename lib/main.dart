@@ -108,6 +108,7 @@ class _SmsSenderPageState extends State<SmsSenderPage> {
                             Text("Fetching messages every 3 seconds"),
                             ElevatedButton(
                               onPressed: () async {
+                                print("Stopping fetching");
                                 smsManagerBloc.add(GettingStoppedEvent());
                               },
                               child: const Text("Stop fetching"),
@@ -146,17 +147,17 @@ class _SmsSenderPageState extends State<SmsSenderPage> {
             );
           },
         ),
-        floatingActionButton: FloatingActionButton(
-          onPressed: () async {
-            final isDefault = await SmsDefaultHelper.isDefaultSmsApp();
-            print("isDefault: $isDefault");
-            if (!isDefault) {
-              await SmsDefaultHelper.requestDefaultSmsApp();
-            } else {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Already default SMS app")));
-            }
-          },
-        ),
+        // floatingActionButton: FloatingActionButton(
+        //   onPressed: () async {
+        //     final isDefault = await SmsDefaultHelper.isDefaultSmsApp();
+        //     print("isDefault: $isDefault");
+        //     if (!isDefault) {
+        //       await SmsDefaultHelper.requestDefaultSmsApp();
+        //     } else {
+        //       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Already default SMS app")));
+        //     }
+        //   },
+        // ),
       ),
     );
   }
